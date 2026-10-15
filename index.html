@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OccLinker | Deflickering Vision-Based Occupancy Networks through Lightweight Spatio-Temporal Correlation</title>
+<meta name="description" content="OccLinker: a lightweight plug-in that removes flickering from vision-based 3D occupancy networks. Pattern Recognition, 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (max 960px). Header centered like an academic project page; body text left-aligned at ~68ch;
+   figures span the column on a light "paper" plate. Accents come from the paper's occupancy colour map:
+   drivable-surface teal for links/buttons, car orange for gains. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --plate: #ffffff;
+  --fg: #131a22;
+  --muted: #586473;
+  --line: #dbe2ea;
+  --accent: #08877c;
+  --accent-soft: #e2f3f1;
+  --gain: #b45f00;
+  --code-bg: #edf1f4;
+  --font-display: "Sora", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Sans 3", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --step--1: 0.875rem; --step-0: 1.0625rem; --step-1: 1.25rem; --step-2: 1.6rem; --step-3: 2.15rem;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: var(--step-0); line-height: 1.6;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.page {
+  max-width: 960px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 56px 40px;
+  display: grid; gap: 64px;
+}
+
+/* ---------- header ---------- */
+.hero { display: grid; gap: 20px; justify-items: center; text-align: center; }
+.venue {
+  font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted);
+}
+.venue strong { color: var(--fg); font-weight: 500; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.7rem, 4.2vw, var(--step-3));
+  line-height: 1.2; margin: 0; max-width: 24ch; text-wrap: balance; letter-spacing: -0.01em;
+}
+h1 .name { color: var(--accent); }
+.authors { margin: 0; font-size: var(--step-1); text-wrap: balance; }
+.authors span { white-space: nowrap; }
+.affil { margin: 0; color: var(--muted); font-size: var(--step-0); display: grid; gap: 2px; }
+sup { font-size: 0.68em; line-height: 0; }
+.affil .marks { font-size: var(--step--1); margin-top: 4px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+  font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; text-decoration: none;
+  background: var(--fg); color: var(--bg); border: 1px solid var(--fg);
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+.btn .soon { font-family: var(--font-mono); font-weight: 400; font-size: 0.72rem; opacity: 0.75; }
+
+/* occupancy class strip: the 16 semantic classes in the paper's colour map */
+.voxels { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
+.voxels i { width: 14px; height: 14px; border-radius: 2px; display: block; }
+
+/* ---------- sections ---------- */
+section { display: grid; gap: 18px; }
+h2 {
+  font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); margin: 0; line-height: 1.25;
+  text-wrap: balance;
+}
+h3 { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); margin: 0; }
+.prose { display: grid; gap: 14px; }
+.prose p { margin: 0; }
+.justify p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.kicker {
+  font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); margin: 0 0 -10px;
+}
+
+figure { margin: 0; display: grid; gap: 10px; }
+.plate {
+  background: var(--plate); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  overflow: hidden;
+}
+figcaption { color: var(--muted); font-size: var(--step--1); line-height: 1.55; }
+figcaption b { color: var(--fg); font-weight: 600; }
+
+.two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: start; }
+.two > * { min-width: 0; }
+.teaser { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.teaser .prose { gap: 12px; }
+.teaser .kicker { margin: 0; }
+.eff { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
+
+/* ---------- more experiments ---------- */
+.exps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+.exp { display: grid; gap: 6px; align-content: start; padding-block: 18px; border-top: 1px solid var(--line); }
+.exp .tag {
+  font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+}
+.exp h3 { font-size: 1.08rem; }
+.exp p { margin: 0; font-size: 0.98rem; }
+
+/* ---------- results ---------- */
+.stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.stat { padding: 18px 16px; display: grid; gap: 4px; align-content: start; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat .v {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.65rem; line-height: 1.15; color: var(--gain);
+  font-variant-numeric: tabular-nums;
+}
+.stat .v small { font-size: 0.9rem; font-weight: 600; color: var(--fg); margin-left: 4px; }
+.stat .d { color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 0.95rem; }
+th, td { padding: 10px 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+thead th {
+  font-family: var(--font-mono); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--line);
+}
+tbody tr + tr td { border-top: 1px solid var(--line); }
+tbody tr.group td { border-top: 2px solid var(--line); }
+td .to { color: var(--muted); }
+td .delta { color: var(--gain); font-weight: 600; margin-left: 6px; }
+td.bench { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+.note { color: var(--muted); font-size: var(--step--1); margin: 0; }
+
+/* ---------- bibtex ---------- */
+.bib { position: relative; }
+.bib pre {
+  margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px;
+  padding: 18px 20px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.86rem; line-height: 1.6;
+}
+.copy {
+  position: absolute; top: 10px; right: 10px; font-family: var(--font-display); font-weight: 600; font-size: 0.8rem;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+  cursor: pointer;
+}
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+
+footer {
+  border-top: 1px solid var(--line); padding-top: 22px; color: var(--muted); font-size: var(--step--1);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+}
+
+@media (max-width: 760px) {
+  .two, .teaser, .exps { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .page { gap: 52px; padding-block: 40px 32px; }
+}
+@media (max-width: 420px) {
+  .stats { grid-template-columns: 1fr; }
+  .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .copy { transition: background-color .15s, border-color .15s, color .15s; }
+}
+</style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deflickering Vision-Based Occupancy Networks through Lightweight Spatio-Temporal Correlation">
+<meta property="og:description" content="OccLinker: a lightweight plug-in that removes flickering from vision-based 3D occupancy networks. Pattern Recognition, 2027.">
+<meta property="og:url" content="https://ffengc.github.io/occlinker/">
+<meta property="og:image" content="https://ffengc.github.io/occlinker/static/figures/fig1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<main class="page" lang="en">
+
+  <header class="hero">
+    <p class="venue"><strong>Pattern Recognition</strong> · Volume 183 · 2027</p>
+    <h1>Deflickering Vision-Based Occupancy Networks through Lightweight Spatio-Temporal Correlation</h1>
+    <p class="authors">
+      <span>Fengcheng Yu<sup>1*</sup>,</span>
+      <span>Haoran Xu<sup>1,2*</sup>,</span>
+      <span>Canming Xia<sup>1,2</sup>,</span>
+      <span>Ziyang Zong<sup>1</sup>,</span>
+      <span>Guang Tan<sup>1†</sup></span>
+    </p>
+    <div class="affil">
+      <span><sup>1</sup>School of Intelligent Systems Engineering, Sun Yat-sen University</span>
+      <span><sup>2</sup>Peng Cheng Laboratory</span>
+      <span class="marks">* Equal contribution &nbsp;·&nbsp; † Corresponding author</span>
+    </div>
+    <nav class="links" aria-label="Paper links">
+      <a class="btn" href="https://doi.org/10.1016/j.patcog.2026.114988" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        Paper
+      </a>
+      <a class="btn" href="https://arxiv.org/abs/2502.15438" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9l4 3-4 3M13 15h3"/></svg>
+        arXiv
+      </a>
+      <a class="btn ghost" href="https://github.com/ffengc/occlinker" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+        Code <span class="soon">coming soon</span>
+      </a>
+      <a class="btn ghost" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h4v4H7zM13 7h4v4h-4zM7 11c0 3-1 5-3 6M13 11c0 3-1 5-3 6"/></svg>
+        BibTeX
+      </a>
+    </nav>
+  </header>
+
+  <section class="teaser" aria-labelledby="problem">
+    <figure>
+      <div class="plate"><img src="static/figures/fig1.jpg" width="1849" height="1625" alt="Three consecutive camera frames with a pedestrian, and the occupancy predicted by SurroundOcc, BEVDet4D-Occ and SurroundOcc with OccLinker."></div>
+    </figure>
+    <div class="prose">
+      <p class="kicker">The problem</p>
+      <h2 id="problem">Occupancy predictions flicker</h2>
+      <p>A pedestrian walks behind roadside trees over three frames. A standard 3D VON (SurroundOcc) loses the pedestrian in frame 24. A history-aware VON (BEVDet4D-Occ) keeps it, but with incomplete voxels.</p>
+      <p>With OccLinker added to the same 3D VON, the pedestrian stays complete in every frame.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="abstract">
+    <h2 id="abstract">Abstract</h2>
+    <div class="prose justify">
+      <p>Vision-based occupancy networks (VONs) provide an end-to-end solution for reconstructing 3D environments in autonomous driving. However, existing methods often suffer from temporal inconsistencies, manifesting as flickering effects that compromise visual experience and adversely affect decision-making. While recent approaches have incorporated historical data to mitigate the issue, they often incur high computational costs and may introduce noisy information that interferes with object detection.</p>
+      <p>We propose <strong>OccLinker</strong>, a novel plugin framework designed to seamlessly integrate with existing VONs for boosting performance. Our method efficiently consolidates historical static and motion cues, learns sparse latent correlations with current features through a dual cross-attention mechanism, and produces correction occupancy components to refine the base network’s predictions. We propose a new temporal consistency metric to quantitatively identify flickering effects. Extensive experiments on two benchmark datasets demonstrate that our method delivers superior performance with negligible computational overhead, while effectively eliminating flickering artifacts.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="method">
+    <p class="kicker">Method</p>
+    <h2 id="method">A plug-in beside a frozen occupancy network</h2>
+    <figure>
+      <div class="plate"><img src="static/figures/fig3.png" width="2000" height="982" alt="Overview diagram: a frozen base VON produces static features and an initial occupancy; a motion encoder reads intermediate frame differences; OccLinker tokenizes static and motion features, correlates them with dual cross-attention and outputs a correction term."></div>
+      <figcaption><b>Overview.</b> The frozen base VON extracts static texture features and an initial occupancy prediction at a fixed frequency. A motion encoder turns differences between intermediate frames into motion features. OccLinker uses the recent static and motion features as queries and the current static feature as key and value, and outputs a correction term ΔO<sub>t</sub> that refines the initial prediction.</figcaption>
+    </figure>
+    <div class="two">
+      <div class="prose">
+        <h3>Sparse latent correlation</h3>
+        <p>Instead of fusing dense historical feature volumes, OccLinker compresses historical static cues and inter-frame motion cues into a small set of latent tokens with a lightweight tokenization encoder.</p>
+        <p>A dual cross-attention module then correlates them with the current static feature: one path links historical static features to the present scene, the other links motion features to it. Static and dynamic correlations stay separate, so moving objects are tracked without blurring the static background.</p>
+        <p>The base network is never retrained. OccLinker only adds a correction to its output, so it plugs into single-frame and history-aware VONs alike.</p>
+      </div>
+      <figure>
+        <div class="plate"><img src="static/figures/fig4.png" width="1573" height="1981" alt="Correlation pipeline for L = 1: current static features act as keys and values; historical static features and intermediate motion features act as queries."></div>
+        <figcaption><b>Correlation pipeline</b> for one previous keyframe (L = 1). Current static features are keys and values; historical static features and intermediate motion features are queries.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="metric">
+    <p class="kicker">Measuring flicker</p>
+    <h2 id="metric">A temporal consistency metric</h2>
+    <div class="prose justify">
+      <p>Accuracy metrics score each frame in isolation and do not see flicker. We compare consecutive predictions directly: among voxels occupied in both frames, we count how many change their semantic label. <strong>S̄<sub>m</sub></strong> scores voxels of moving object classes and <strong>S̄<sub>s</sub></strong> scores static classes. Both are averaged over scenes; higher means steadier predictions.</p>
+    </div>
+    <div class="voxels" role="img" aria-label="The 16 semantic occupancy classes in the paper's colour map">
+      <i style="background:#708090" title="barrier"></i><i style="background:#dc143c" title="bicycle"></i><i style="background:#ff7f50" title="bus"></i><i style="background:#ff9e00" title="car"></i><i style="background:#e99646" title="construction vehicle"></i><i style="background:#ff3d63" title="motorcycle"></i><i style="background:#0000e6" title="pedestrian"></i><i style="background:#2f4f4f" title="traffic cone"></i><i style="background:#ff8c00" title="trailer"></i><i style="background:#ff6347" title="truck"></i><i style="background:#00cfbf" title="drivable surface"></i><i style="background:#af004b" title="other flat"></i><i style="background:#4b004b" title="sidewalk"></i><i style="background:#70b43c" title="terrain"></i><i style="background:#deb887" title="manmade"></i><i style="background:#00af00" title="vegetation"></i>
+    </div>
+  </section>
+
+  <section aria-labelledby="results">
+    <p class="kicker">Results</p>
+    <h2 id="results">Gains on every host network, at almost no cost</h2>
+    <div class="stats">
+      <div class="stat"><span class="v">+1.63<small>IoU</small></span><span class="d">SurroundOcc on the SurroundOcc benchmark (31.49 → 33.12)</span></div>
+      <div class="stat"><span class="v">+0.84<small>mIoU</small></span><span class="d">ViewFormer on Occ3D, reaching 41.30</span></div>
+      <div class="stat"><span class="v">+2.31 to +7.68<small>S̄<sub>m</sub></small></span><span class="d">Temporal consistency of moving objects, across all five hosts</span></div>
+      <div class="stat"><span class="v">+105<small>MB</small></span><span class="d">Extra GPU memory on ViewFormer, with +0.01 s latency</span></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Benchmark</th><th>Host VON</th><th>IoU</th><th>mIoU</th><th>S̄<sub>m</sub></th><th>S̄<sub>s</sub></th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="bench">SurroundOcc</td><td>MonoScene</td><td><span class="to">10.04 →</span> 13.10<span class="delta">+3.06</span></td><td><span class="to">1.15 →</span> 1.69<span class="delta">+0.54</span></td><td><span class="to">46.53 →</span> 54.21<span class="delta">+7.68</span></td><td><span class="to">81.77 →</span> 83.84<span class="delta">+2.07</span></td></tr>
+          <tr><td class="bench">SurroundOcc</td><td>SurroundOcc</td><td><span class="to">31.49 →</span> 33.12<span class="delta">+1.63</span></td><td><span class="to">20.30 →</span> 20.67<span class="delta">+0.37</span></td><td><span class="to">58.33 →</span> 60.64<span class="delta">+2.31</span></td><td><span class="to">91.71 →</span> 92.54<span class="delta">+0.83</span></td></tr>
+          <tr><td class="bench">SurroundOcc</td><td>BEVFormer</td><td><span class="to">30.50 →</span> 30.91<span class="delta">+0.41</span></td><td><span class="to">16.75 →</span> 17.09<span class="delta">+0.34</span></td><td><span class="to">52.84 →</span> 55.21<span class="delta">+2.37</span></td><td><span class="to">84.21 →</span> 85.99<span class="delta">+1.78</span></td></tr>
+          <tr class="group"><td class="bench">Occ3D</td><td>SurroundOcc</td><td><span class="to">51.89 →</span> 52.13<span class="delta">+0.24</span></td><td><span class="to">7.24 →</span> 10.33<span class="delta">+3.09</span></td><td><span class="to">65.35 →</span> 69.60<span class="delta">+4.25</span></td><td><span class="to">89.54 →</span> 90.91<span class="delta">+1.37</span></td></tr>
+          <tr><td class="bench">Occ3D</td><td>ViewFormer</td><td><span class="to">70.39 →</span> 70.63<span class="delta">+0.24</span></td><td><span class="to">40.46 →</span> 41.30<span class="delta">+0.84</span></td><td><span class="to">67.26 →</span> 70.13<span class="delta">+2.87</span></td><td><span class="to">86.06 →</span> 87.10<span class="delta">+1.04</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Each row shows the host network alone → with OccLinker. Numbers are from Tables 1 and 2 of the paper; full comparisons with other methods are in the paper.</p>
+    <div class="two eff">
+      <div class="prose">
+        <h3>Negligible overhead</h3>
+        <p>On ViewFormer, OccLinker adds 105 MB of GPU memory (4,582 → 4,687 MB) and about 0.01 s per frame (0.11 → 0.12 s on an NVIDIA L20, 0.13 → 0.14 s on an A100), while mIoU rises from 40.46 to 41.30.</p>
+        <p>Among the history-aware VONs we compare, it has the highest mIoU, and only the base ViewFormer uses less memory.</p>
+      </div>
+      <figure>
+        <div class="plate"><img src="static/figures/fig2.png" width="1413" height="835" alt="Scatter plot of memory against latency for history-aware VON methods; circle size encodes mIoU. ViewFormer with OccLinker has the highest mIoU at nearly the base network's cost."></div>
+        <figcaption><b>Accuracy against running cost</b> on an NVIDIA L20. Lower-left is cheaper; larger circles mean higher mIoU.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="more">
+    <p class="kicker">More experiments</p>
+    <h2 id="more">What else the paper tests</h2>
+    <div class="exps">
+      <div class="exp">
+        <span class="tag">Tables 1–2</span>
+        <h3>Against another plug-in</h3>
+        <p>CVT-Occ, a cost-volume plug-in, is added to the same host networks. On SurroundOcc it reaches 32.18 IoU (OccLinker: 33.12). On ViewFormer it slightly lowers mIoU (40.35 vs. 40.46), while OccLinker raises it to 41.30.</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 7</span>
+        <h3>Image backbones</h3>
+        <p>Gains hold on CNN and Transformer backbones: +1.63 IoU / +0.37 mIoU with R101-DCN, +0.33 / +0.23 with Swin-T, and +0.25 / +0.16 with ViT.</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 8</span>
+        <h3>Training-free temporal filtering</h3>
+        <p>Smoothing the base predictions over time raises S̄<sub>m</sub> to 67.22 but drops mIoU to 17.67; with ego-motion compensation mIoU only recovers to 20.13. OccLinker improves accuracy and consistency together (33.12 IoU, 20.67 mIoU).</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 3</span>
+        <h3>Which correlations matter</h3>
+        <p>Removing the historical-static, current-static or motion correction lowers mIoU to 19.98–20.10 (full model: 20.67). Swapping the roles of queries and keys/values drops IoU from 33.12 to 31.97.</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 4</span>
+        <h3>Motion cue</h3>
+        <p>Frame differences beat optical flow and cost less: 33.12 vs. 32.80 IoU, 20.67 vs. 20.27 mIoU, and 6.18 ms vs. 9.22 ms per frame. Raw images as motion input reach only 19.45 mIoU.</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 5</span>
+        <h3>Number of previous keyframes</h3>
+        <p>One previous keyframe (L = 1) gives the best accuracy; L = 2 is slightly steadier (S̄<sub>m</sub> 61.00) but less accurate. Training memory grows by about 15 GB per extra frame, and L = 4 runs out of memory.</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Table 6</span>
+        <h3>Where to aggregate in ViewFormer</h3>
+        <p>Late aggregation beats early aggregation: 41.30 vs. 40.58 mIoU, with less memory (4,687 vs. 4,780 MB) and lower latency (121 vs. 159 ms).</p>
+      </div>
+      <div class="exp">
+        <span class="tag">Section 3.5</span>
+        <h3>Theoretical analysis</h3>
+        <p>With the base network frozen, lowering the training loss raises a lower bound on how much information the correction ΔO<sub>t</sub> carries about the base network’s residual error (Theorem 1).</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="qualitative">
+    <p class="kicker">Qualitative results</p>
+    <h2 id="qualitative">Stable predictions under occlusion and hard conditions</h2>
+    <figure>
+      <div class="plate"><img src="static/figures/fig5.jpg" width="2000" height="1134" loading="lazy" alt="T-junction sequence with a pedestrian partly occluded; predictions of several methods across frames."></div>
+      <figcaption><b>T-junction with a partly occluded, moving pedestrian.</b> SurroundOcc with OccLinker tracks the pedestrian in every frame, while other methods flicker.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="static/figures/fig6.jpg" width="2000" height="944" loading="lazy" alt="Ramp entry partly hidden by roadside vegetation; predictions of several methods across frames."></div>
+      <figcaption><b>Ramp entry partly hidden by roadside vegetation.</b> With OccLinker the drivable surface stays continuous; other methods sometimes mark the ramp as blocked.</figcaption>
+    </figure>
+    <figure>
+      <div class="plate"><img src="static/figures/fig7.jpg" width="2000" height="771" loading="lazy" alt="Three challenging conditions with two cases each; circles mark targets missed or recovered by each method."></div>
+      <figcaption><b>Three challenging conditions, two cases each.</b> A dashed circle marks a target whose class is missing from the prediction; a solid circle marks one that is present. OccLinker recovers targets that the baselines miss or only partly recover.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="bibtex">
+    <h2 id="bibtex">BibTeX</h2>
+    <div class="bib">
+      <pre id="bibtext">@article{yu2027occlinker,
+  title   = {Deflickering Vision-Based Occupancy Networks through Lightweight
+             Spatio-Temporal Correlation},
+  author  = {Yu, Fengcheng and Xu, Haoran and Xia, Canming
+             and Zong, Ziyang and Tan, Guang},
+  journal = {Pattern Recognition},
+  volume  = {183},
+  pages   = {114988},
+  year    = {2027},
+  doi     = {10.1016/j.patcog.2026.114988}
+}</pre>
+      <button class="copy" id="copybib" type="button">Copy</button>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 The authors · <a href="https://doi.org/10.1016/j.patcog.2026.114988" target="_blank" rel="noopener">doi:10.1016/j.patcog.2026.114988</a></span>
+    <span>Figures from the paper.</span>
+  </footer>
+</main>
+<script>
+(function () {
+  var btn = document.getElementById('copybib');
+  var pre = document.getElementById('bibtext');
+  function selectText() {
+    var r = document.createRange(); r.selectNodeContents(pre);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  btn.addEventListener('click', function () {
+    var text = pre.textContent;
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { selectText(); btn.textContent = 'Press ⌘C'; });
+    } else { selectText(); btn.textContent = 'Press ⌘C'; }
+  });
+})();
+</script>
+</body>
+</html>
