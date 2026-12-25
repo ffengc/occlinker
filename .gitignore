@@ -1,0 +1,20 @@
+# data, checkpoints and outputs
+data/
+ckpts/
+work_dirs/
+*.pth
+*.npy
+*.npz
+*.pkl
+*.log
+
+# third-party code installed into the repository
+viewformer/mmdetection3d/
+
+# build artifacts
+__pycache__/
+*.pyc
+*.so
+*.egg-info/
+build/
+dist/
